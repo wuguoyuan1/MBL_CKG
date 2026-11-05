@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.idea/
+.claude/
+.superpowers/
+repos/
+cache/
+*.model
+*.tmp
