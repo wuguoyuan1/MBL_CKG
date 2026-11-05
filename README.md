@@ -13,17 +13,9 @@ MBL_CKG 将 Java 源码的结构信息与缺陷报告的文本信息进行跨模
 - **表示与对齐**：使用 TransH 学习图谱嵌入，以 Word2Vec 表示查询，并学习跨模态投影矩阵 W。
 - **方法级定位**：计算对齐后的相似度，聚合为方法得分，使用 Top-1/5/10、MAP 和 MRR 评估。
 
-```mermaid
-flowchart LR
-    A[Java 源码快照] --> B[代码知识图谱]
-    B --> C[TransH 嵌入]
-    D[缺陷报告] --> E[规则识别与 CodeBERT 评分]
-    E --> F[Word2Vec 查询表示]
-    C --> G[跨模态对齐 W]
-    F --> G
-    G --> H[方法级聚合与排序]
-    H --> I[Top-K / MAP / MRR]
-```
+![MBL_CKG 总体框架图](docs/images/mbl-ckg-framework.png)
+
+<p align="center">图 3 MBL_CKG 总体框架图</p>
 
 ## 数据集
 
@@ -181,7 +173,7 @@ python render_ablation.py
 ```text
 .
 ├── dataset/                 # 三个项目的报告 XML 与补充描述
-├── docs/                    # 消融实验结果表
+├── docs/                    # 总体框架图与消融实验结果表
 ├── tests/                   # 流程、组件与回归测试
 ├── alignment.py             # 跨模态对齐
 ├── config.py                # 实验配置、快照和变体定义
