@@ -15,7 +15,7 @@ MBL_CKG 将 Java 源码的结构信息与缺陷报告的文本信息进行跨模
 
 ![MBL_CKG 总体框架图](docs/images/mbl-ckg-framework.png)
 
-<p align="center">图 3 MBL_CKG 总体框架图</p>
+<p align="center">MBL_CKG 总体框架图</p>
 
 ## 数据集
 
