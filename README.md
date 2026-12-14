@@ -1,41 +1,41 @@
 # MBL_CKG
 
-**基于代码知识图谱的方法级软件缺陷定位**
+**Method-level software bug localization based on a code knowledge graph**
 
-MBL_CKG 将 Java 源码的结构信息与缺陷报告的文本信息进行跨模态对齐，为缺陷报告生成方法级候选排序。本仓库提供从知识图谱构建、表示学习到定位评估的完整实验流程，以及组件消融与结果汇总工具。
+MBL_CKG aligns structural information from Java source code with text from bug reports to rank candidate methods for each report. This repository provides the full experimental pipeline, from knowledge graph construction and representation learning to localization evaluation, along with tools for running ablation studies and summarizing results.
 
-[快速开始](#快速开始) · [实验复现](#实验复现) · [消融实验](#消融实验) · [项目结构](#项目结构) · [测试](#测试)
+[Quick Start](#quick-start) · [Reproducing the Experiments](#reproducing-the-experiments) · [Ablation Studies](#ablation-studies) · [Repository Structure](#repository-structure) · [Tests](#tests)
 
-## 方法概述
+## Method Overview
 
-- **代码知识图谱**：解析 Java 源码，提取代码实体、关系及方法位置。
-- **查询重构**：结合规则识别与 CodeBERT 候选评分，从缺陷报告中提取并加权查询词。
-- **表示与对齐**：使用 TransH 学习图谱嵌入，以 Word2Vec 表示查询，并学习跨模态投影矩阵 W。
-- **方法级定位**：计算对齐后的相似度，聚合为方法得分，使用 Top-1/5/10、MAP 和 MRR 评估。
+- **Code knowledge graph:** Parses Java source code to extract code entities, relationships, and method locations.
+- **Query reformulation:** Combines rule-based identification and CodeBERT candidate scoring to extract and weight query terms from bug reports.
+- **Representation and alignment:** Uses TransH to learn graph embeddings and Word2Vec to represent queries, then learns a cross-modal projection matrix W.
+- **Method-level localization:** Computes similarities in the aligned space, aggregates them into method scores, and evaluates the rankings using Top-1, Top-5, Top-10, MAP, and MRR.
 
-![MBL_CKG 总体框架图](docs/images/mbl-ckg-framework.png)
+![MBL_CKG framework overview](docs/images/mbl-ckg-framework-en.png)
 
-<p align="center">MBL_CKG 总体框架图</p>
+<p align="center">MBL_CKG framework overview</p>
 
-## 数据集
+## Datasets
 
-仓库包含以下三个项目的缺陷报告 XML 及补充描述 JSON。运行时自动克隆对应源码仓库，并使用固定提交构建源码快照。
+The repository contains bug report XML files and supplementary description JSON files for the three projects below. The pipeline automatically clones each source repository and builds a source snapshot at a pinned commit.
 
-| 数据集 | XML 报告数 | 源码仓库 |
+| Dataset | XML reports | Source repository |
 | --- | ---: | --- |
 | AspectJ | 593 | `eclipse/org.aspectj` |
 | SWT | 4,151 | `eclipse-platform/eclipse.platform.swt` |
 | Eclipse_Platform_UI | 6,495 | `eclipse-platform/eclipse.platform.ui` |
 
-固定快照提交定义在 [config.py](config.py) 的 `SNAPSHOT_COMMITS` 中。表中数量为原始报告总数；实际评估数量取决于能否解析出方法级真值，以指标文件中的 `n` 为准。
+The pinned commits are defined in `SNAPSHOT_COMMITS` in [config.py](config.py). The table lists raw report counts. Only reports with resolvable method-level ground truth are evaluated. The metrics file records the evaluated report count as `n`.
 
-## 快速开始
+## Quick Start
 
-### 1. 安装环境
+### 1. Set up the environment
 
-已记录的实验环境为 **Windows、CPython 3.13.5**，依赖版本固定在 [requirements.txt](requirements.txt)。请先安装 Git，并在克隆本仓库后进入项目根目录。
+The recorded experiments used **Windows and CPython 3.13.5**. Dependency versions are pinned in [requirements.txt](requirements.txt). Install Git, clone this repository, and enter its root directory.
 
-Windows PowerShell：
+Windows PowerShell:
 
 ```powershell
 python -m venv .venv
@@ -43,7 +43,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Linux / macOS 的虚拟环境创建与激活方式如下；本仓库未提供这两个平台的实验一致性验证：
+On Linux or macOS, use the commands below to create and activate the virtual environment. Experimental reproducibility on these platforms has not been verified.
 
 ```bash
 python3 -m venv .venv
@@ -51,42 +51,42 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-后续命令均在已激活的虚拟环境和项目根目录中执行。
+Run the remaining commands from the repository root with the virtual environment activated.
 
-### 2. 运行完整流程
+### 2. Run the full pipeline
 
 ```bash
 python run.py --stage all --dataset AspectJ
 ```
 
-首次运行会克隆源码、加载 CodeBERT 并生成模型与中间产物，需要能够访问 GitHub 和 Hugging Face，或提前准备相应的本地缓存。
+On the first run, the pipeline clones source repositories, loads CodeBERT, and generates models and intermediate artifacts. It requires access to GitHub and Hugging Face or the corresponding local caches.
 
-运行另外两个数据集：
+Run the pipeline on the other two datasets:
 
 ```bash
 python run.py --stage all --dataset SWT
 python run.py --stage all --dataset Eclipse_Platform_UI
 ```
 
-### 3. 查看结果
+### 3. View the results
 
-评估结果会打印到终端，并写入 `cache/metrics_<dataset>.json`，其中 `<dataset>` 为数据集名称的小写形式，例如 `cache/metrics_aspectj.json`。
+The pipeline prints evaluation results to the terminal and saves them to `cache/metrics_<dataset>.json`. The `<dataset>` placeholder is the lowercase dataset name, as in `cache/metrics_aspectj.json`.
 
-指标文件包含 Top-1/5/10、MAP、MRR、评估报告数及相关运行信息。已有消融结果表见 [全量训练协议结果](docs/ablation-tables.md) 和 [70% 训练协议结果](docs/ablation-tables-h0.7.md)。
+The metrics file records Top-1, Top-5, Top-10, MAP, MRR, the evaluated report count, and run information. Existing ablation tables are available for the [full-data training protocol](docs/ablation-tables.md) and the [70% training protocol](docs/ablation-tables-h0.7.md).
 
-## 实验复现
+## Reproducing the Experiments
 
-### 分阶段运行
+### Run individual stages
 
-完整流程按以下顺序执行，也可以单独运行某个阶段。后续阶段依赖此前生成的产物。
+The full pipeline runs the stages in the order shown below. You can also run a stage individually after generating the artifacts it requires from earlier stages.
 
-| 阶段 | 功能 | 主要产物（以 AspectJ 为例） |
+| Stage | Purpose | Main output (AspectJ example) |
 | --- | --- | --- |
-| `kg` | 解析源码，构建代码知识图谱 | `cache/kg_aspectj.json` |
-| `transh` | 训练图谱嵌入 | `cache/transh_aspectj.npz` |
-| `query` | 重构缺陷报告查询 | `cache/queries_aspectj.json` |
-| `align` | 训练跨模态投影矩阵 | `cache/alignment_aspectj.npz` |
-| `eval` | 方法排序与指标计算 | `cache/metrics_aspectj.json` |
+| `kg` | Parse source code and build the code knowledge graph | `cache/kg_aspectj.json` |
+| `transh` | Train graph embeddings | `cache/transh_aspectj.npz` |
+| `query` | Reformulate bug report queries | `cache/queries_aspectj.json` |
+| `align` | Train the cross-modal projection matrix | `cache/alignment_aspectj.npz` |
+| `eval` | Rank methods and compute metrics | `cache/metrics_aspectj.json` |
 
 ```bash
 python run.py --stage kg --dataset AspectJ
@@ -96,116 +96,116 @@ python run.py --stage align --dataset AspectJ
 python run.py --stage eval --dataset AspectJ
 ```
 
-### 训练与评估协议
+### Training and evaluation protocols
 
-| 协议 | 参数 | W 的训练与评估范围 | 投影与指标目录 |
+| Protocol | Argument | Training and evaluation for W | Projection and metrics directory |
 | --- | --- | --- | --- |
-| 全量训练（默认） | `--w-train-frac 1.0` | 使用全部报告训练 W，并在同一报告集上评估 | `cache/` |
-| 时间顺序划分 | `--w-train-frac 0.7` | 按报告时间排序，前 70% 训练 W，其余报告评估 | `cache/h0.7/` |
+| Full-data training (default) | `--w-train-frac 1.0` | Train W on all reports and evaluate on the same set | `cache/` |
+| Chronological split | `--w-train-frac 0.7` | Sort reports by time, train W on the first 70%, and evaluate on the remaining reports | `cache/h0.7/` |
 
-执行时间顺序划分协议：
+Run the chronological split protocol:
 
 ```bash
 python run.py --stage all --dataset AspectJ --w-train-frac 0.7
 ```
 
-该划分针对投影矩阵 W；知识图谱和查询表示沿用共享产物。默认全量训练协议的指标不代表独立测试集上的泛化性能。
+The split applies to the projection matrix W. Both protocols use the same knowledge graph and query artifacts. The default full-data protocol evaluates on reports also used for training, so its metrics do not measure generalization to an independent test set.
 
-### 默认配置
+### Default configuration
 
-| 配置项 | 默认值 |
+| Setting | Default |
 | --- | --- |
-| 随机种子 | `42` |
-| 嵌入维度 | `300` |
-| TransH 训练轮数 | `50` |
-| 对齐训练轮数 | `100` |
-| 查询表示 | Word2Vec |
-| 聚合方式 | 方法自身三元组得分的算术均值 |
-| 候选方法范围 | 缺陷报告 `files` 字段指定文件中的方法 |
+| Random seed | `42` |
+| Embedding dimension | `300` |
+| TransH training epochs | `50` |
+| Alignment training epochs | `100` |
+| Query representation | Word2Vec |
+| Aggregation | Arithmetic mean of the scores of triples associated with the method itself |
+| Candidate methods | Methods in the files listed in the bug report's `files` field |
 
-如需在全部方法中检索，可在命令中加入 `--all-candidates`。这会改变评估候选范围，应与默认设置分别比较。完整参数定义见 [config.py](config.py)，命令行选项可通过 `python run.py --help` 查看。
+Add `--all-candidates` to search across all methods. Report results from this setting separately because it changes the candidate set used for evaluation. See [config.py](config.py) for the full configuration and run `python run.py --help` for command-line options.
 
-复现时请保持依赖版本、数据、源码快照和模型修订一致。CodeBERT 使用 `microsoft/codebert-base`，修订固定在 `Config.codebert_revision`；加载失败时，默认查询候选评分会降级。NLTK 语料是否可用也会影响停用词和词形处理，比较实验时应保持一致。
+For reproducible comparisons, keep dependency versions, data, source snapshots, and model revisions consistent. The pipeline uses `microsoft/codebert-base` at the revision pinned in `Config.codebert_revision`. If the model fails to load, the default query candidate scorer falls back to a simpler scoring method. NLTK corpus availability also affects stop-word and word-form processing, so keep it consistent across runs.
 
-## 消融实验
+## Ablation Studies
 
-消融实验与主流程共用实现，通过配置开关切换组件。运行前，应先完成对应数据集及训练协议的主流程，准备基准指标和共享产物。
+Ablation studies use the same implementation as the main pipeline and switch components through configuration options. First run the main pipeline for the corresponding dataset and training protocol to generate baseline metrics and shared artifacts.
 
-| 实验轴 | 比较内容 | 变体标签 |
+| Axis | Comparison | Variant tags |
 | --- | --- | --- |
-| A | 规则识别、CodeBERT 评分及类/包衰减项 | `a_rule_only`、`a_cb_only`、`a_decay` |
-| B | Word2Vec 与 CodeBERT 查询向量 | `b_cb_vec` |
-| C | 去除跨模态投影 W | `c_no_W` |
-| D | 最大值与注意力聚合 | `d_max`、`d_attn<tau>` |
-| E | 去除查询重构 | `e_nqr` |
-| F | 去除关系项、仅使用实体 | `f_nri`、`f_nri_entities` |
-| G | 按时间顺序划分 W 的训练集 | `g_heldout` |
-| H | 方法实体项及其权重 | `h_entity`、`h_entity_x2`、`h_entity_x0.5`、`h_entity_only` |
+| A | Rule-based identification, CodeBERT scoring, and class/package score decay | `a_rule_only`, `a_cb_only`, `a_decay` |
+| B | Word2Vec vs. CodeBERT query vectors | `b_cb_vec` |
+| C | Remove cross-modal projection W | `c_no_W` |
+| D | Maximum vs. attention-based aggregation | `d_max`, `d_attn<tau>` |
+| E | Remove query reformulation | `e_nqr` |
+| F | Remove the relation term and use entities only | `f_nri`, `f_nri_entities` |
+| G | Train W on a chronological split | `g_heldout` |
+| H | Method entity term and its weight | `h_entity`, `h_entity_x2`, `h_entity_x0.5`, `h_entity_only` |
 
-运行单个实验轴或指定变体：
+Run an individual ablation axis or a specific variant:
 
 ```bash
 python run.py --ablate --axis A --dataset AspectJ
 python run.py --ablate --tag d_attn0.3 --dataset AspectJ
 ```
 
-在 70% 训练协议下运行全部实验轴：
+Run all ablation axes under the 70% training protocol:
 
 ```bash
 python run.py --stage all --dataset AspectJ --w-train-frac 0.7
 python run.py --ablate --axis all --dataset AspectJ --w-train-frac 0.7
 ```
 
-G 轴固定使用 `0.7` 的训练比例。因此，默认全量训练协议下请分别运行 A、B、C、D、E、F、H 轴；直接使用默认比例运行 `--axis all` 会在 G 轴因协议不一致而停止。
+Axis G requires a training fraction of `0.7`. Under the default full-data protocol, run axes A, B, C, D, E, F, and H individually. Running `--axis all` with the default fraction stops at axis G because the protocols differ.
 
-变体产物使用标签区分，例如 `metrics_aspectj.a_rule_only.json`。重新执行查询、对齐和评估阶段会重新计算，当前驱动不提供这些阶段的断点续跑。
+Variant outputs are identified by their tags, as in `metrics_aspectj.a_rule_only.json`. Rerunning the query, alignment, or evaluation stage recomputes its outputs. These stages do not support resuming from checkpoints.
 
-### 汇总结果
+### Summarize the results
 
 ```bash
 python render_ablation.py
 ```
 
-脚本读取 `cache/ablation_<dataset>.json` 及协议子目录中的汇总文件，生成 `docs/ablation-tables.md`、`docs/ablation-tables-h0.7.md` 等 Markdown 表。注意力温度曲线表仅包含已运行的温度点。
+The script reads `cache/ablation_<dataset>.json` and summary files in the protocol-specific subdirectories to generate Markdown tables such as `docs/ablation-tables.md` and `docs/ablation-tables-h0.7.md`. The attention temperature table includes only the temperature values that were run.
 
-## 项目结构
+## Repository Structure
 
 ```text
 .
-├── dataset/                 # 三个项目的报告 XML 与补充描述
-├── docs/                    # 总体框架图与消融实验结果表
-├── tests/                   # 流程、组件与回归测试
-├── alignment.py             # 跨模态对齐
-├── config.py                # 实验配置、快照和变体定义
-├── evaluate.py              # 真值解析与指标计算
-├── java_parse.py            # Java 源码解析
-├── kg_builder.py            # 代码知识图谱构建
-├── localizer.py             # 方法级评分与排序
-├── query_reformulator.py    # 查询重构与 CodeBERT 评分
-├── render_ablation.py       # 消融结果汇总与表格渲染
-├── repo_manager.py          # 源码克隆与 Git 历史读取
-├── run.py                   # 主流程与消融实验入口
-├── transh.py                # TransH 嵌入训练
-└── requirements.txt         # 固定依赖版本
+├── dataset/                 # Bug report XML and supplementary descriptions for the three projects
+├── docs/                    # Framework diagram and ablation results tables
+├── tests/                   # Pipeline, component, and regression tests
+├── alignment.py             # Cross-modal alignment
+├── config.py                # Experiment settings, source snapshots, and variant definitions
+├── evaluate.py              # Ground truth resolution and metric calculation
+├── java_parse.py            # Java source parsing
+├── kg_builder.py            # Code knowledge graph construction
+├── localizer.py             # Method-level scoring and ranking
+├── query_reformulator.py    # Query reformulation and CodeBERT scoring
+├── render_ablation.py       # Ablation result summaries and table generation
+├── repo_manager.py          # Source repository cloning and Git history access
+├── run.py                   # Entry point for the main pipeline and ablation studies
+├── transh.py                # TransH embedding training
+└── requirements.txt         # Pinned dependency versions
 ```
 
-`repos/` 和 `cache/` 在运行时生成，分别保存源码仓库和实验产物。它们与 `.venv/`、模型文件一起由 `.gitignore` 排除，首次从 GitHub 获取项目后需要运行流程生成。Word2Vec 使用 `cache/w2v_<dataset>.model`，无需额外准备根目录模型。
+The pipeline creates `repos/` for source repositories and `cache/` for experimental artifacts. Both directories are excluded by `.gitignore`, along with `.venv/` and model files. After cloning the repository, run the pipeline to generate them. Word2Vec uses `cache/w2v_<dataset>.model`, so no separate model file is needed in the repository root.
 
-## 测试
+## Tests
 
-快速检查数据加载和流程入口：
+Run a smoke test for data loading and the pipeline entry point:
 
 ```bash
 python -m pytest tests/test_run_smoke.py -q
 ```
 
-运行非慢速测试，排除依赖完整本地实验产物的指标回归测试：
+Run tests that are not marked as slow, excluding the metric regression test that requires a complete set of local artifacts:
 
 ```bash
 python -m pytest tests -m "not slow" --ignore=tests/test_ablation_regression.py
 ```
 
-准备好三个数据集的默认图谱、嵌入、查询、投影和基准指标后，可单独运行指标回归测试。该测试会执行实际评估并重写指标文件，优先使用相邻的 `.bak` 文件作为参考值：
+Once the default graphs, embeddings, queries, projections, and baseline metrics are available for all three datasets, run the metric regression test separately. This test reruns evaluation and rewrites the metrics files, using adjacent `.bak` files as references when available:
 
 ```bash
 python -m pytest tests/test_ablation_regression.py -v
